@@ -1,0 +1,154 @@
+Create sample tables:
+---------------------
+
+CREATE TABLE Employees (
+    EmpID INT,
+    EmpName VARCHAR(50),
+    DeptID INT,
+    Salary DECIMAL(10,2),
+    Status VARCHAR(20)
+);
+
+CREATE TABLE Departments (
+    DeptID INT,
+    DeptName VARCHAR(50),
+    Location VARCHAR(50)
+);
+
+INSERT INTO Employees VALUES
+(1, 'Rahul', 101, 60000, 'Active'),
+(2, 'Amit', 102, 45000, 'Active'),
+(3, 'Priya', 101, 75000, 'Active'),
+(4, 'Sneha', 103, 55000, 'Active'),
+(5, 'Raj', 101, 80000, 'Active'),
+(6, 'Neha', 102, 65000, 'Inactive'),
+(7, 'Karan', 103, 70000, 'Active'),
+(8, 'Pooja', 104, 90000, 'Active');
+
+INSERT INTO Departments VALUES
+(101, 'IT', 'Hyderabad'),
+(102, 'HR', 'Bangalore'),
+(103, 'Finance', 'Pune'),
+(104, 'Marketing', 'Mumbai');
+
+
+SQL query using multiple CTEs, joins and filters
+------------------------------------------------
+
+WITH Employee_CTE AS
+(
+    -- CTE 1: Filter eligible employees
+    SELECT
+        EmpID,
+        EmpName,
+        DeptID,
+        Salary,
+        Status
+    FROM Employees
+    WHERE Salary > 50000
+      AND Status = 'Active'
+),
+
+Department_CTE AS
+(
+    -- CTE 2: Filter required departments
+    SELECT
+        DeptID,
+        DeptName,
+        Location
+    FROM Departments
+    WHERE DeptName IN ('IT', 'Finance')
+),
+
+Employee_Details AS
+(
+    -- CTE 3: Join employee and department data
+    SELECT
+        E.EmpID,
+        E.EmpName,
+        E.Salary,
+        D.DeptID,
+        D.DeptName,
+        D.Location
+    FROM Employee_CTE E
+    INNER JOIN Department_CTE D
+        ON E.DeptID = D.DeptID
+),
+
+Department_Summary AS
+(
+    -- CTE 4: Calculate department-level metrics
+    SELECT
+        DeptName,
+        Location,
+        COUNT(EmpID) AS Total_Employees,
+        SUM(Salary) AS Total_Salary,
+        AVG(Salary) AS Average_Salary
+    FROM Employee_Details
+    GROUP BY DeptName, Location
+    HAVING COUNT(EmpID) > 1
+)
+
+-- Final result
+SELECT
+    DS.DeptName,
+    DS.Location,
+    DS.Total_Employees,
+    DS.Total_Salary,
+    DS.Average_Salary
+FROM Department_Summary DS
+ORDER BY DS.Total_Salary DESC;
+
+
+Requirement: Find active employees, their department details, and any available project assignments.
+----------------------------------------------------------------------------------------------------
+
+WITH Active_Employees AS
+(
+    SELECT *
+    FROM Employees
+    WHERE Status = 'Active'
+),
+
+Department_Info AS
+(
+    SELECT *
+    FROM Departments
+    WHERE Location IN ('Hyderabad', 'Pune')
+),
+
+Employee_Department AS
+(
+    SELECT
+        E.EmpID,
+        E.EmpName,
+        E.Salary,
+        D.DeptName,
+        D.Location
+    FROM Active_Employees E
+    INNER JOIN Department_Info D
+        ON E.DeptID = D.DeptID
+),
+
+Project_Info AS
+(
+    SELECT
+        EmpID,
+        ProjectName
+    FROM EmployeeProjects
+    WHERE ProjectStatus = 'Active'
+)
+
+SELECT
+    ED.EmpID,
+    ED.EmpName,
+    ED.DeptName,
+    ED.Location,
+    ED.Salary,
+    P.ProjectName
+FROM Employee_Department ED
+LEFT JOIN Project_Info P
+    ON ED.EmpID = P.EmpID
+WHERE ED.Salary >= 60000
+ORDER BY ED.Salary DESC;
+
